@@ -41,3 +41,34 @@ export function formatDurationSeconds(seconds: number | null | undefined): strin
   if (seconds < 3600) return `${(seconds / 60).toFixed(1)} min`;
   return `${(seconds / 3600).toFixed(2)} hr`;
 }
+
+const WHOLE_NUMBER = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+
+/** Whole-number count with Indian digit grouping, e.g. 1,24,860. */
+export function formatNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  return WHOLE_NUMBER.format(value);
+}
+
+/** Whole-unit currency for dashboard aggregates, e.g. ₹1,24,860. */
+export function formatCurrencyWhole(amount: string | number | null | undefined, currency = 'INR'): string {
+  if (amount === null || amount === undefined || amount === '') return '—';
+  const num = Number(amount);
+  if (Number.isNaN(num)) return `${currency} ${amount}`;
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: currency || 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(num);
+  } catch {
+    return `${currency} ${Math.round(num)}`;
+  }
+}
+
+/** pending_review -> Pending review */
+export function humanize(key: string): string {
+  const spaced = key.replaceAll('_', ' ').trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}

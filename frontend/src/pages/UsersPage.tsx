@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Pencil, Plus, UserCheck, UserX, X } from 'lucide-react';
+import { ChevronDown, Pencil, Plus, UserCheck, UserX, X } from 'lucide-react';
 import { apiRequest, ApiClientError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { AdminRoleSummary, Paginated, UserResponse } from '../types/api';
@@ -7,7 +7,61 @@ import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
-import { formatDateTime } from '../utils/format';
+import { formatDateTime, humanize } from '../utils/format';
+import { Button } from '../components/ui/Button';
+
+/** Groups "invoices:read" style permission keys by area: { Invoices: ['read', 'write'] }. */
+function groupPermissions(permissions: string[]): [string, string[]][] {
+  const groups = new Map<string, string[]>();
+  for (const p of permissions) {
+    const [area, ...rest] = p.split(':');
+    const action = rest.join(':') || 'access';
+    groups.set(area, [...(groups.get(area) ?? []), action]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([area, actions]) => [humanize(area), actions.map(humanize)]);
+}
+
+function RoleRow({ role, memberCount }: { role: AdminRoleSummary; memberCount: number }) {
+  const groups = groupPermissions(role.permissions);
+  return (
+    <details className="group py-1">
+      <summary className="flex cursor-pointer list-none items-center gap-4 rounded-lg px-2 py-3 hover:bg-sunken [&::-webkit-details-marker]:hidden">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium text-ink">{role.display_name}</div>
+          {role.description && (
+            <p className="mt-0.5 truncate text-xs text-ink-3">{role.description}</p>
+          )}
+        </div>
+        <div className="hidden shrink-0 text-xs text-ink-3 sm:block">
+          {memberCount} {memberCount === 1 ? 'member' : 'members'}
+        </div>
+        <div className="shrink-0 text-xs text-ink-2">
+          {role.permissions.length} {role.permissions.length === 1 ? 'permission' : 'permissions'}
+        </div>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.5}
+          className="shrink-0 text-ink-3 transition-transform group-open:rotate-180"
+          aria-hidden="true"
+        />
+      </summary>
+      <dl className="mx-2 mb-3 grid gap-x-6 gap-y-2 rounded-lg bg-sunken px-4 py-3 text-xs sm:grid-cols-[9rem_1fr]">
+        {groups.length === 0 ? (
+          <dd className="text-ink-3 sm:col-span-2">No permissions assigned.</dd>
+        ) : (
+          groups.map(([area, actions]) => (
+            <div key={area} className="contents">
+              <dt className="text-ink-3">{area}</dt>
+              <dd className="text-ink">{actions.join(', ')}</dd>
+            </div>
+          ))
+        )}
+      </dl>
+    </details>
+  );
+}
 
 export function UsersPage() {
   const { user, activeOrganizationId, hasPermission } = useAuth();
@@ -134,14 +188,7 @@ export function UsersPage() {
           </p>
         </div>
         {hasPermission('users:manage') && (
-          <button
-            type="button"
-            onClick={() => setShowCreate((s) => !s)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Invite / Add User
-          </button>
+          <Button variant="primary" size="sm" icon={Plus} type="button" onClick={() => setShowCreate((s) => !s)}>Invite / add user</Button>
         )}
       </div>
 
@@ -176,7 +223,7 @@ export function UsersPage() {
             <select
               value={roleName}
               onChange={(e) => setRoleName(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-sm"
             >
               {assignableRoles.map((r) => (
                 <option key={r.name} value={r.name}>
@@ -185,13 +232,7 @@ export function UsersPage() {
               ))}
             </select>
             <div className="sm:col-span-2 lg:col-span-4">
-              <button
-                type="submit"
-                disabled={creating}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                {creating ? 'Creating...' : 'Create User'}
-              </button>
+              <Button variant="primary" size="sm" type="submit" disabled={creating}>{creating ? 'Creating...' : 'Create user'}</Button>
             </div>
           </form>
         </Card>
@@ -201,13 +242,7 @@ export function UsersPage() {
         <Card
           title={`Edit Member: ${editingUser.email}`}
           actions={
-            <button
-              type="button"
-              onClick={() => setEditingUser(null)}
-              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <Button variant="ghost" size="sm" iconOnly icon={X} aria-label="Close" type="button" onClick={() => setEditingUser(null)} />
           }
         >
           <form onSubmit={handleUpdateUser} className="grid gap-4 sm:grid-cols-3 text-sm">
@@ -227,7 +262,7 @@ export function UsersPage() {
               <select
                 value={editRoleName}
                 onChange={(e) => setEditRoleName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-sm"
               >
                 {assignableRoles.map((r) => (
                   <option key={r.name} value={r.name}>
@@ -237,20 +272,8 @@ export function UsersPage() {
               </select>
             </div>
             <div className="flex items-end gap-2">
-              <button
-                type="submit"
-                disabled={updating}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {updating ? 'Saving...' : 'Save Role & Name'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingUser(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
+              <Button variant="primary" size="sm" type="submit" disabled={updating}>{updating ? 'Saving...' : 'Save role and name'}</Button>
+              <Button variant="secondary" size="sm" type="button" onClick={() => setEditingUser(null)}>Cancel</Button>
             </div>
           </form>
         </Card>
@@ -271,7 +294,7 @@ export function UsersPage() {
                   <th className="pb-2.5 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td className="py-3">
@@ -289,32 +312,19 @@ export function UsersPage() {
                     <td className="py-3 text-slate-500">{formatDateTime(u.last_login_at)}</td>
                     <td className="py-3 text-right">
                       {hasPermission('users:manage') && u.id !== user?.id && (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => startEditUser(u)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleToggleActive(u)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            {u.is_active ? (
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="secondary" size="xs" icon={Pencil} type="button" onClick={() => startEditUser(u)}>Edit</Button>
+                          <Button variant="secondary" size="xs" type="button" onClick={() => void handleToggleActive(u)}>{u.is_active ? (
                               <>
-                                <UserX className="h-3.5 w-3.5 text-rose-600" />
+                                <UserX className="h-3.5 w-3.5 text-red-300" />
                                 Deactivate
                               </>
                             ) : (
                               <>
-                                <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                                <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
                                 Activate
                               </>
-                            )}
-                          </button>
+                            )}</Button>
                         </div>
                       )}
                     </td>
@@ -326,23 +336,14 @@ export function UsersPage() {
         )}
       </Card>
 
-      <Card title="System RBAC Roles & Permissions">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Card title="Roles and permissions" subtitle="Select a role to see what it can do.">
+        <div className="-my-2 divide-y divide-line">
           {roles.map((r) => (
-            <div key={r.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-              <div className="font-bold text-slate-900">{r.display_name}</div>
-              <p className="mt-0.5 text-slate-500">{r.description}</p>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {r.permissions.map((p) => (
-                  <code
-                    key={p}
-                    className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-700 ring-1 ring-slate-200"
-                  >
-                    {p}
-                  </code>
-                ))}
-              </div>
-            </div>
+            <RoleRow
+              key={r.id}
+              role={r}
+              memberCount={users.filter((u) => u.role_name === r.name).length}
+            />
           ))}
         </div>
       </Card>

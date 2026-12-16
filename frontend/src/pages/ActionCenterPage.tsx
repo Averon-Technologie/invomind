@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -27,6 +26,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatCurrency, formatDateTime, formatShortDate } from '../utils/format';
+import { Button, ButtonLink, tabClass } from '../components/ui/Button';
 
 const EXCEPTION_STATUSES = [
   'validation_failed',
@@ -319,7 +319,7 @@ export function ActionCenterPage() {
     if (score === undefined || score === null) return null;
     if (score <= 0) {
       return (
-        <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+        <span className="ml-1.5 rounded bg-red-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
           Missing
         </span>
       );
@@ -327,10 +327,10 @@ export function ActionCenterPage() {
     const pct = Math.round(score * 100);
     const tone =
       pct >= 80
-        ? 'bg-emerald-100 text-emerald-700'
+        ? 'bg-emerald-400/15 text-emerald-300'
         : pct >= 60
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-rose-100 text-rose-700';
+          ? 'bg-amber-400/15 text-amber-200'
+          : 'bg-red-400/15 text-red-300';
     return (
       <span className={`ml-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${tone}`}>
         {pct}%
@@ -353,7 +353,7 @@ export function ActionCenterPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium">
+          <div className="inline-flex gap-1 rounded-lg bg-sunken p-1">
             {(
               [
                 ['all', 'All Exceptions'],
@@ -367,22 +367,13 @@ export function ActionCenterPage() {
                 key={k}
                 type="button"
                 onClick={() => setFilter(k)}
-                className={`rounded-md px-2.5 py-1 ${
-                  filter === k ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
+                className={tabClass(filter === k)}
               >
                 {label}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => void loadQueue()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </button>
+          <Button variant="secondary" size="sm" icon={RefreshCw} type="button" onClick={() => void loadQueue()}>Refresh</Button>
         </div>
       </div>
 
@@ -393,7 +384,7 @@ export function ActionCenterPage() {
             <Spinner label="Loading exceptions..." />
           ) : queue.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-500">
-              <CheckCircle2 className="mx-auto mb-2 h-7 w-7 text-emerald-500" />
+              <CheckCircle2 className="mx-auto mb-2 h-7 w-7 text-emerald-400" />
               No exception invoices waiting in this filter.
             </div>
           ) : (
@@ -407,8 +398,8 @@ export function ActionCenterPage() {
                     onClick={() => setSelectedId(item.id)}
                     className={`w-full rounded-xl border p-3 text-left text-xs transition-all ${
                       active
-                        ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-accent bg-sunken'
+                        : 'border-line bg-surface hover:border-line-strong'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -454,13 +445,7 @@ export function ActionCenterPage() {
                     : 'Not extracted yet'
                 }
                 actions={
-                  <Link
-                    to={`/invoices/${detail.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Full Workbench
-                  </Link>
+                  <ButtonLink to={`/invoices/${detail.id}`} variant="link" icon={ExternalLink}>Open full workbench</ButtonLink>
                 }
               >
                 <div className="space-y-4">
@@ -492,7 +477,7 @@ export function ActionCenterPage() {
                       <div className="mb-1 text-xs font-semibold text-slate-600">
                         Extracted Source Evidence (Raw Preview)
                       </div>
-                      <pre className="max-h-40 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">
+                      <pre className="max-h-40 overflow-auto rounded-lg bg-night p-3 text-[11px] text-night-text">
                         {extraction.raw_text_preview}
                       </pre>
                     </div>
@@ -517,9 +502,9 @@ export function ActionCenterPage() {
                         {validation.errors.map((err, i) => (
                           <div
                             key={`${err.code}-${i}`}
-                            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-900"
+                            className="flex items-start gap-2 rounded-lg border border-red-400/30 bg-red-400/10 p-2.5 text-red-300"
                           >
-                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-300" />
                             <div>
                               <span className="font-mono font-semibold">{err.code}</span>:{' '}
                               {err.message}
@@ -534,9 +519,9 @@ export function ActionCenterPage() {
                         {validation.warnings.map((w, i) => (
                           <div
                             key={`${w.code}-${i}`}
-                            className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-900"
+                            className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2.5 text-amber-200"
                           >
-                            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
                             <div>
                               <span className="font-mono font-semibold">{w.code}</span>: {w.message}
                             </div>
@@ -560,14 +545,14 @@ export function ActionCenterPage() {
                     {latestDup && latestDup.status !== 'no_duplicate' && (
                       <form
                         onSubmit={handleResolveDuplicate}
-                        className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/50 p-3"
+                        className="space-y-2 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3"
                       >
-                        <div className="font-semibold text-amber-900">
+                        <div className="font-semibold text-amber-200">
                           Duplicate Alert: {latestDup.summary_label} (
                           {Math.round(latestDup.duplicate_probability * 100)}%)
                         </div>
                         {hasPermission('approvals:decide') && (
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <select
                               value={dupChoice}
                               onChange={(e) =>
@@ -575,7 +560,7 @@ export function ActionCenterPage() {
                                   e.target.value as 'not_duplicate' | 'confirmed_duplicate'
                                 )
                               }
-                              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                              className="rounded border border-slate-300 bg-night-field px-2 py-1 text-xs"
                             >
                               <option value="not_duplicate">Not a Duplicate</option>
                               <option value="confirmed_duplicate">Confirm Duplicate</option>
@@ -587,15 +572,9 @@ export function ActionCenterPage() {
                               value={dupNotes}
                               onChange={(e) => setDupNotes(e.target.value)}
                               placeholder="Resolution note..."
-                              className="flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                              className="flex-1 rounded border border-slate-300 bg-night-field px-2 py-1 text-xs"
                             />
-                            <button
-                              type="submit"
-                              disabled={actionBusy}
-                              className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white hover:bg-slate-800"
-                            >
-                              Resolve
-                            </button>
+                            <Button variant="secondary" size="xs" type="submit" disabled={actionBusy}>Resolve</Button>
                           </div>
                         )}
                       </form>
@@ -707,14 +686,7 @@ export function ActionCenterPage() {
                     </div>
 
                     {!isLocked && hasPermission('invoices:process') && (
-                      <button
-                        type="submit"
-                        disabled={actionBusy}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                      >
-                        <Wrench className="h-3.5 w-3.5" />
-                        Save Corrections &amp; Re-Validate
-                      </button>
+                      <Button variant="primary" size="sm" icon={Wrench} type="submit" disabled={actionBusy}>Save corrections and re-validate</Button>
                     )}
                   </form>
                 </Card>
@@ -727,7 +699,7 @@ export function ActionCenterPage() {
                         <select
                           value={assigneeId}
                           onChange={(e) => setAssigneeId(e.target.value)}
-                          className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                          className="flex-1 rounded-lg border border-slate-300 bg-night-field px-2.5 py-1.5"
                         >
                           <option value="">Assign / Route Reviewer...</option>
                           {orgUsers.map((u) => (
@@ -736,14 +708,7 @@ export function ActionCenterPage() {
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
-                          disabled={actionBusy || !assigneeId}
-                          onClick={() => void handleAssign()}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                        >
-                          Route Case
-                        </button>
+                        <Button variant="secondary" size="sm" type="button" disabled={actionBusy || !assigneeId} onClick={() => void handleAssign()}>Route case</Button>
                       </div>
                     )}
 
@@ -757,43 +722,22 @@ export function ActionCenterPage() {
                             placeholder="Required decision reason & audit note..."
                             className="w-full rounded-lg border border-slate-300 p-2"
                           />
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             {hasPermission('approvals:decide') && (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={actionBusy}
-                                  onClick={() => void handleDecision('approve')}
-                                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                                >
-                                  Approve Invoice
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={actionBusy}
-                                  onClick={() => void handleDecision('reject')}
-                                  className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                                >
-                                  Reject
-                                </button>
+                                <Button variant="primary" size="sm" type="button" disabled={actionBusy} onClick={() => void handleDecision('approve')}>Approve invoice</Button>
+                                <Button variant="danger" size="sm" type="button" disabled={actionBusy} onClick={() => void handleDecision('reject')}>Reject</Button>
                               </>
                             )}
                             {hasPermission('approvals:review') && (
-                              <button
-                                type="button"
-                                disabled={actionBusy}
-                                onClick={() => void handleDecision('request-corrections')}
-                                className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                              >
-                                Request Corrections
-                              </button>
+                              <Button variant="secondary" size="sm" type="button" disabled={actionBusy} onClick={() => void handleDecision('request-corrections')}>Request corrections</Button>
                             )}
                           </div>
                         </>
                       )}
 
                     {workflow && workflow.history_entries.length > 0 && (
-                      <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                      <div className="space-y-1.5 border-t border-line pt-2">
                         <div className="font-semibold text-slate-600">Recorded Audit Timeline</div>
                         {workflow.history_entries.map((h) => (
                           <div

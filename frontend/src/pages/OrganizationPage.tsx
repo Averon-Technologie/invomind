@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
+import { Button } from '../components/ui/Button';
 
 export function OrganizationPage() {
   const { user, refreshProfile } = useAuth();
@@ -163,13 +164,7 @@ export function OrganizationPage() {
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
               <div className="sm:col-span-3">
-                <button
-                  type="submit"
-                  disabled={creatingOrg}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {creatingOrg ? 'Creating...' : 'Create Organization'}
-                </button>
+                <Button variant="primary" size="sm" type="submit" disabled={creatingOrg}>{creatingOrg ? 'Creating...' : 'Create organization'}</Button>
               </div>
             </form>
           </Card>
@@ -187,7 +182,7 @@ export function OrganizationPage() {
                     <th className="pb-2 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {allOrgs.map((org) => (
                     <tr key={org.id}>
                       <td className="py-2.5 font-mono">{org.id}</td>
@@ -200,13 +195,7 @@ export function OrganizationPage() {
                         </Badge>
                       </td>
                       <td className="py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleOrgActive(org)}
-                          className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          {org.is_active ? 'Deactivate' : 'Activate'}
-                        </button>
+                        <Button variant="secondary" size="xs" type="button" onClick={() => void handleToggleOrgActive(org)}>{org.is_active ? 'Deactivate' : 'Activate'}</Button>
                       </td>
                     </tr>
                   ))}
@@ -271,13 +260,7 @@ export function OrganizationPage() {
               </div>
               {canEditOrg && (
                 <div className="sm:col-span-2">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {saving ? 'Saving...' : 'Update Organization'}
-                  </button>
+                  <Button variant="primary" size="sm" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Update organization'}</Button>
                 </div>
               )}
             </form>

@@ -35,24 +35,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm shadow-lg ${
-              t.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-rose-200 bg-rose-50 text-rose-900'
-            }`}
+            className="flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink shadow-sm"
           >
             {t.type === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 size={16} strokeWidth={1.5} className="shrink-0 text-ink-3" />
             ) : (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <AlertCircle size={16} strokeWidth={1.5} className="shrink-0 text-signal-bad" />
             )}
             <span className="flex-1">{t.text}</span>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
-              className="text-slate-400 hover:text-slate-700"
+              className="text-ink-3 hover:text-ink"
+              aria-label="Dismiss"
             >
-              <X className="h-4 w-4" />
+              <X size={16} strokeWidth={1.5} />
             </button>
           </div>
         ))}

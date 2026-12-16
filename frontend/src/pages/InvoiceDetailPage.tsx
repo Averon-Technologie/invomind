@@ -36,6 +36,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatCurrency, formatDateTime, formatShortDate } from '../utils/format';
+import { Button, ButtonLink } from '../components/ui/Button';
 
 interface EditableLineItem {
   line_number: number;
@@ -360,7 +361,7 @@ export function InvoiceDetailPage() {
     if (score === undefined || score === null) return null;
     if (score <= 0) {
       return (
-        <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+        <span className="ml-1.5 rounded bg-red-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
           Missing
         </span>
       );
@@ -368,10 +369,10 @@ export function InvoiceDetailPage() {
     const pct = Math.round(score * 100);
     const tone =
       pct >= 80
-        ? 'bg-emerald-100 text-emerald-700'
+        ? 'bg-emerald-400/15 text-emerald-300'
         : pct >= 60
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-rose-100 text-rose-700';
+          ? 'bg-amber-400/15 text-amber-200'
+          : 'bg-red-400/15 text-red-300';
     return (
       <span className={`ml-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${tone}`}>
         {pct}%
@@ -382,7 +383,7 @@ export function InvoiceDetailPage() {
   if (loading) return <Spinner label="Loading invoice workbench..." />;
   if (!invoice) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
+      <div className="rounded-xl border border-red-400/30 bg-red-400/10 p-6 text-sm text-red-300">
         Invoice #{invoiceId} could not be found.
       </div>
     );
@@ -396,13 +397,7 @@ export function InvoiceDetailPage() {
       {/* Top Bar */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link
-            to="/invoices"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Invoices
-          </Link>
+          <ButtonLink to="/invoices" variant="ghost" size="sm" icon={ArrowLeft}>Back to Invoices</ButtonLink>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold text-slate-900">
               {invoice.invoice_number || `Invoice #${invoice.id}`}
@@ -427,114 +422,62 @@ export function InvoiceDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           {invoice.documents[0] && (
             <>
-              <button
-                type="button"
-                disabled={previewLoading}
-                onClick={() =>
+              <Button variant="secondary" size="sm" type="button" disabled={previewLoading} onClick={() =>
                   void handleTogglePreview(invoice.documents[0].id, invoice.documents[0].mime_type)
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                {previewUrl ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                {previewLoading ? 'Loading Preview...' : previewUrl ? 'Hide Preview' : 'Preview Document'}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDownload(invoice.documents[0].id)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download File
-              </button>
+                }>{previewUrl ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
+                {previewLoading ? 'Loading preview...' : previewUrl ? 'Hide preview' : 'Preview document'}</Button>
+              <Button variant="secondary" size="sm" icon={Download} type="button" onClick={() => void handleDownload(invoice.documents[0].id)}>Download file</Button>
             </>
           )}
           {hasPermission('invoices:process') && !isLocked && (
             <>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() =>
+              <Button variant="primary" size="sm" icon={Cpu} type="button" disabled={actionBusy} onClick={() =>
                   void runAction('Full AI Pipeline', () =>
                     apiRequest(`/api/v1/invoices/${idNum}/run-pipeline`, {
                       method: 'POST',
                       params: orgParam,
                     })
                   )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                <Cpu className="h-3.5 w-3.5" />
-                Run Full AI Pipeline
-              </button>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() =>
+                }>Run full AI pipeline</Button>
+              <Button variant="secondary" size="sm" icon={FileSearch} type="button" disabled={actionBusy} onClick={() =>
                   void runAction('OCR/PDF Extraction', () =>
                     apiRequest(`/api/v1/invoices/${idNum}/process`, {
                       method: 'POST',
                       params: orgParam,
                     })
                   )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <FileSearch className="h-3.5 w-3.5" />
-                Extract
-              </button>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() =>
+                }>Extract</Button>
+              <Button variant="secondary" size="sm" icon={CheckCircle2} type="button" disabled={actionBusy} onClick={() =>
                   void runAction('Validation Engine', () =>
                     apiRequest(`/api/v1/invoices/${idNum}/validate`, {
                       method: 'POST',
                       params: orgParam,
                     })
                   )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Validate
-              </button>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() =>
+                }>Validate</Button>
+              <Button variant="secondary" size="sm" type="button" disabled={actionBusy} onClick={() =>
                   void runAction('Duplicate Check', () =>
                     apiRequest(`/api/v1/invoices/${idNum}/check-duplicate`, {
                       method: 'POST',
                       params: orgParam,
                     })
                   )
-                }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Check Duplicate
-              </button>
-              <button
-                type="button"
-                disabled={actionBusy}
-                onClick={() =>
+                }>Check duplicate</Button>
+              <Button variant="secondary" size="sm" type="button" disabled={actionBusy} onClick={() =>
                   void runAction('Anomaly Detection', () =>
                     apiRequest(`/api/v1/invoices/${idNum}/detect-anomalies`, {
                       method: 'POST',
                       params: orgParam,
                     })
                   )
-                }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Check Risk
-              </button>
+                }>Check risk</Button>
             </>
           )}
         </div>
       </div>
 
       {invoice.processing_error && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
           <strong>Processing Note:</strong> {invoice.processing_error}
         </div>
       )}
@@ -543,16 +486,10 @@ export function InvoiceDetailPage() {
         <Card
           title={`Document Preview: ${invoice.documents[0].original_filename}`}
           actions={
-            <button
-              type="button"
-              onClick={() => {
+            <Button variant="secondary" size="sm" type="button" onClick={() => {
                 URL.revokeObjectURL(previewUrl);
                 setPreviewUrl(null);
-              }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-900"
-            >
-              Close Preview
-            </button>
+              }}>Close preview</Button>
           }
         >
           {previewMime === 'application/pdf' ? (
@@ -588,9 +525,9 @@ export function InvoiceDetailPage() {
             key={key}
             type="button"
             onClick={() => setActiveTab(key)}
-            className={`border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+            className={`border-b-2 px-4 py-3 text-xs font-medium transition-colors ${
               activeTab === key
-                ? 'border-blue-600 text-blue-700'
+                ? 'border-accent text-ink'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -643,7 +580,7 @@ export function InvoiceDetailPage() {
                     disabled={isLocked}
                     value={editVendorId}
                     onChange={(e) => setEditVendorId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs disabled:bg-slate-100"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-xs disabled:bg-slate-100"
                   >
                     <option value="">Unassigned</option>
                     {vendors.map((v) => (
@@ -766,35 +703,20 @@ export function InvoiceDetailPage() {
 
               {!isLocked && hasPermission('invoices:process') && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={actionBusy}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    <Wrench className="h-3.5 w-3.5" />
-                    Save Corrections
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRecalcTotalsFromItems}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Recalculate Totals from Line Items
-                  </button>
+                  <Button variant="primary" size="sm" icon={Wrench} type="submit" disabled={actionBusy}>Save corrections</Button>
+                  <Button variant="secondary" size="sm" type="button" onClick={handleRecalcTotalsFromItems}>Recalculate totals from line items</Button>
                 </div>
               )}
             </form>
 
             {/* Editable Line Items */}
-            <div className="mt-6 border-t border-slate-100 pt-4">
+            <div className="mt-6 border-t border-line pt-4">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-slate-700">
                   Extracted Line Items ({editItems.length})
                 </h3>
                 {!isLocked && hasPermission('invoices:process') && (
-                  <button
-                    type="button"
-                    onClick={() =>
+                  <Button variant="secondary" size="xs" icon={Plus} type="button" onClick={() =>
                       setEditItems((prev) => [
                         ...prev,
                         {
@@ -810,12 +732,7 @@ export function InvoiceDetailPage() {
                           line_total: '0.00',
                         },
                       ])
-                    }
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <Plus className="h-3 w-3" />
-                    Add Line Item
-                  </button>
+                    }>Add line item</Button>
                 )}
               </div>
               {editItems.length === 0 ? (
@@ -834,7 +751,7 @@ export function InvoiceDetailPage() {
                         {!isLocked && hasPermission('invoices:process') && <th className="pb-2" />}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-line">
                       {editItems.map((item, idx) => (
                         <tr key={idx}>
                           <td className="py-1.5 pr-2 font-mono">{idx + 1}</td>
@@ -936,16 +853,9 @@ export function InvoiceDetailPage() {
                           </td>
                           {!isLocked && hasPermission('invoices:process') && (
                             <td className="py-1.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() =>
+                              <Button variant="danger" size="xs" iconOnly icon={Trash2} aria-label="Remove line item" type="button" onClick={() =>
                                   setEditItems((prev) => prev.filter((_, i) => i !== idx))
-                                }
-                                title="Remove line item"
-                                className="rounded p-1 text-rose-500 hover:bg-rose-50"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                                } title="Remove line item" />
                             </td>
                           )}
                         </tr>
@@ -985,7 +895,7 @@ export function InvoiceDetailPage() {
                 {extraction.raw_text_preview && (
                   <div>
                     <div className="mb-1 font-semibold text-slate-600">Raw Text Preview:</div>
-                    <pre className="max-h-60 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">
+                    <pre className="max-h-60 overflow-auto rounded-lg bg-night p-3 text-[11px] text-night-text">
                       {extraction.raw_text_preview}
                     </pre>
                   </div>
@@ -1016,13 +926,13 @@ export function InvoiceDetailPage() {
 
                 {validation.errors.length > 0 && (
                   <div className="space-y-2">
-                    <div className="font-semibold text-rose-700">
+                    <div className="font-semibold text-red-300">
                       Errors ({validation.errors.length})
                     </div>
                     {validation.errors.map((err, i) => (
                       <div
                         key={`${err.code}-${i}`}
-                        className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-900"
+                        className="rounded-lg border border-red-400/30 bg-red-400/10 p-2.5 text-red-300"
                       >
                         <div className="font-mono font-semibold">{err.code}</div>
                         <div>{err.message}</div>
@@ -1033,13 +943,13 @@ export function InvoiceDetailPage() {
 
                 {validation.warnings.length > 0 && (
                   <div className="space-y-2">
-                    <div className="font-semibold text-amber-700">
+                    <div className="font-semibold text-amber-200">
                       Warnings ({validation.warnings.length})
                     </div>
                     {validation.warnings.map((w, i) => (
                       <div
                         key={`${w.code}-${i}`}
-                        className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-900"
+                        className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-2.5 text-amber-200"
                       >
                         <div className="font-mono font-semibold">{w.code}</div>
                         <div>{w.message}</div>
@@ -1049,7 +959,7 @@ export function InvoiceDetailPage() {
                 )}
 
                 {validation.errors.length === 0 && validation.warnings.length === 0 && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+                  <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-emerald-300">
                     All validation checks passed without errors or warnings.
                   </div>
                 )}
@@ -1075,7 +985,7 @@ export function InvoiceDetailPage() {
                     Matched Invoice:{' '}
                     <Link
                       to={`/invoices/${latestDup.matched_invoice_id}`}
-                      className="font-semibold text-blue-600 hover:underline"
+                      className="font-medium text-accent hover:underline"
                     >
                       Invoice #{latestDup.matched_invoice_id}
                     </Link>
@@ -1097,7 +1007,7 @@ export function InvoiceDetailPage() {
                 {hasPermission('approvals:decide') && latestDup.status !== 'no_duplicate' && (
                   <form
                     onSubmit={handleResolveDuplicate}
-                    className="space-y-3 border-t border-slate-100 pt-4"
+                    className="space-y-3 border-t border-line pt-4"
                   >
                     <div className="font-semibold text-slate-800">Resolve Duplicate Flag</div>
                     <select
@@ -1107,7 +1017,7 @@ export function InvoiceDetailPage() {
                           e.target.value as 'not_duplicate' | 'confirmed_duplicate'
                         )
                       }
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      className="w-full rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-xs"
                     >
                       <option value="not_duplicate">Mark False Positive (Not a Duplicate)</option>
                       <option value="confirmed_duplicate">Confirm Duplicate</option>
@@ -1121,13 +1031,7 @@ export function InvoiceDetailPage() {
                       placeholder="Enter audit justification..."
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                     />
-                    <button
-                      type="submit"
-                      disabled={actionBusy}
-                      className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-                    >
-                      Save Resolution
-                    </button>
+                    <Button variant="primary" size="sm" type="submit" disabled={actionBusy}>Save resolution</Button>
                   </form>
                 )}
               </div>
@@ -1155,7 +1059,7 @@ export function InvoiceDetailPage() {
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className={`h-full rounded-full ${
-                    anomaly.risk_score >= 0.5 ? 'bg-rose-600' : anomaly.risk_score >= 0.25 ? 'bg-amber-500' : 'bg-emerald-500'
+                    anomaly.risk_score >= 0.5 ? 'bg-red-400' : anomaly.risk_score >= 0.25 ? 'bg-amber-500' : 'bg-emerald-500'
                   }`}
                   style={{ width: `${Math.round(anomaly.risk_score * 100)}%` }}
                 />
@@ -1168,7 +1072,7 @@ export function InvoiceDetailPage() {
                       key={`${flag.code}-${i}`}
                       className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
                     >
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-semibold text-slate-900">{flag.code}</span>
@@ -1211,7 +1115,7 @@ export function InvoiceDetailPage() {
                     </div>
                   </div>
                   {ag.output_payload && (
-                    <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-white p-2 text-[11px] text-slate-700 ring-1 ring-slate-200">
+                    <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-night-field p-2 text-[11px] text-slate-700 ring-1 ring-slate-200">
                       {JSON.stringify(ag.output_payload, null, 2)}
                     </pre>
                   )}
@@ -1244,7 +1148,7 @@ export function InvoiceDetailPage() {
 
               {(hasPermission('approvals:decide') || hasPermission('approvals:review')) &&
                 invoice.status !== 'erp_synced' && (
-                  <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                  <div className="space-y-2.5 border-t border-line pt-3">
                     <label className="block font-semibold text-slate-700">
                       Reviewer Decision Comment
                     </label>
@@ -1258,45 +1162,24 @@ export function InvoiceDetailPage() {
                     <div className="flex flex-wrap gap-2">
                       {hasPermission('approvals:decide') && (
                         <>
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => void handleApprovalAction('approve')}
-                            className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            Approve Invoice
-                          </button>
-                          <button
-                            type="button"
-                            disabled={actionBusy}
-                            onClick={() => void handleApprovalAction('reject')}
-                            className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
+                          <Button variant="primary" size="sm" type="button" disabled={actionBusy} onClick={() => void handleApprovalAction('approve')}>Approve invoice</Button>
+                          <Button variant="danger" size="sm" type="button" disabled={actionBusy} onClick={() => void handleApprovalAction('reject')}>Reject</Button>
                         </>
                       )}
                       {hasPermission('approvals:review') && (
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() => void handleApprovalAction('request-corrections')}
-                          className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                        >
-                          Request Corrections
-                        </button>
+                        <Button variant="secondary" size="sm" type="button" disabled={actionBusy} onClick={() => void handleApprovalAction('request-corrections')}>Request corrections</Button>
                       )}
                     </div>
                   </div>
                 )}
 
               {workflow && workflow.history_entries.length > 0 && (
-                <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className="space-y-2 border-t border-line pt-3">
                   <div className="font-semibold text-slate-700">History Timeline</div>
                   {workflow.history_entries.map((h) => (
                     <div
                       key={h.id}
-                      className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                      className="rounded-lg border border-line bg-slate-50 px-3 py-2"
                     >
                       <div className="flex items-center justify-between">
                         <Badge>{h.action}</Badge>
@@ -1317,29 +1200,21 @@ export function InvoiceDetailPage() {
             actions={
               hasPermission('erp:export') &&
               invoice.status === 'approved' && (
-                <button
-                  type="button"
-                  disabled={actionBusy}
-                  onClick={() =>
+                <Button variant="primary" size="sm" icon={PlugZap} type="button" disabled={actionBusy} onClick={() =>
                     void runAction('ERP Export', () =>
                       apiRequest(`/api/v1/erp/export/${idNum}`, {
                         method: 'POST',
                         params: orgParam,
                       })
                     )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  <PlugZap className="h-3.5 w-3.5" />
-                  Export to ERP
-                </button>
+                  }>Export to ERP</Button>
               )
             }
           >
             <div className="space-y-3 text-xs">
               {invoice.status !== 'approved' && invoice.status !== 'erp_synced' && (
                 <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-600">
-                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  <AlertTriangle className="h-4 w-4 text-amber-400" />
                   <span>Only approved invoices can be exported to an ERP system.</span>
                 </div>
               )}
@@ -1357,30 +1232,22 @@ export function InvoiceDetailPage() {
                       </span>
                     </div>
                     {attempt.external_reference_id && (
-                      <div className="mt-1 font-mono font-semibold text-emerald-700">
+                      <div className="mt-1 font-mono font-semibold text-emerald-300">
                         ERP Ref: {attempt.external_reference_id}
                       </div>
                     )}
                     {attempt.error_message && (
-                      <div className="mt-1 text-rose-700">{attempt.error_message}</div>
+                      <div className="mt-1 text-red-300">{attempt.error_message}</div>
                     )}
                     {attempt.sync_status === 'failed' && hasPermission('erp:export') && (
-                      <button
-                        type="button"
-                        disabled={actionBusy}
-                        onClick={() =>
+                      <Button variant="secondary" size="xs" icon={RefreshCw} type="button" disabled={actionBusy} onClick={() =>
                           void runAction('ERP Retry', () =>
                             apiRequest(`/api/v1/erp/retry/${attempt.id}`, {
                               method: 'POST',
                               params: orgParam,
                             })
                           )
-                        }
-                        className="mt-2 inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        Retry Export
-                      </button>
+                        }>Retry export</Button>
                     )}
                   </div>
                 ))

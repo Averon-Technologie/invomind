@@ -9,6 +9,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatCurrency, formatDateTime, formatShortDate } from '../utils/format';
+import { Button, ButtonLink } from '../components/ui/Button';
 
 export function ERPPage() {
   const { activeOrganizationId, hasPermission } = useAuth();
@@ -122,7 +123,7 @@ export function ERPPage() {
             <select
               value={adapterType}
               onChange={(e) => setAdapterType(e.target.value as 'mock_erp' | 'generic_webhook')}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-sm"
             >
               <option value="mock_erp">Mock ERP Adapter (Testing)</option>
               <option value="generic_webhook">Generic Webhook REST ERP</option>
@@ -136,14 +137,7 @@ export function ERPPage() {
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
             />
             <div className="sm:col-span-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {saving ? 'Saving...' : 'Create Integration'}
-              </button>
+              <Button variant="primary" size="sm" icon={Plus} type="submit" disabled={saving}>{saving ? 'Saving...' : 'Create integration'}</Button>
             </div>
           </form>
         </Card>
@@ -164,7 +158,7 @@ export function ERPPage() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs"
               >
                 <div className="flex items-center gap-3">
-                  <PlugZap className="h-5 w-5 text-blue-600" />
+                  <PlugZap className="h-5 w-5 text-accent" />
                   <div>
                     <div className="font-semibold text-slate-900">{cfg.name}</div>
                     <div className="text-slate-500">
@@ -206,13 +200,13 @@ export function ERPPage() {
                   <th className="pb-2 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {approvedInvoices.map((inv) => (
                   <tr key={inv.id}>
                     <td className="py-2.5">
                       <Link
                         to={`/invoices/${inv.id}`}
-                        className="font-semibold text-blue-600 hover:underline"
+                        className="font-medium text-accent hover:underline"
                       >
                         {inv.invoice_number || `Invoice #${inv.id}`}
                       </Link>
@@ -225,22 +219,8 @@ export function ERPPage() {
                     </td>
                     <td className="py-2.5 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <Link
-                          to={`/invoices/${inv.id}`}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          Inspect
-                        </Link>
-                        <button
-                          type="button"
-                          disabled={exportingId === inv.id}
-                          onClick={() => void handleExportInvoice(inv.id)}
-                          className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                          <Send className="h-3 w-3" />
-                          {exportingId === inv.id ? 'Exporting...' : 'Export to ERP'}
-                        </button>
+                        <ButtonLink to={`/invoices/${inv.id}`} variant="secondary" size="xs" icon={ExternalLink}>Inspect</ButtonLink>
+                        <Button variant="secondary" size="xs" icon={Send} type="button" disabled={exportingId === inv.id} onClick={() => void handleExportInvoice(inv.id)}>{exportingId === inv.id ? 'Exporting...' : 'Export to ERP'}</Button>
                       </div>
                     </td>
                   </tr>
@@ -266,7 +246,7 @@ export function ERPPage() {
                   <th className="pb-2 text-right font-semibold">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {syncedInvoices.map((inv) => (
                   <tr key={inv.id}>
                     <td className="py-2 font-semibold text-slate-900">
@@ -279,7 +259,7 @@ export function ERPPage() {
                     <td className="py-2 text-right">
                       <Link
                         to={`/invoices/${inv.id}`}
-                        className="font-semibold text-blue-600 hover:underline"
+                        className="font-medium text-accent hover:underline"
                       >
                         View Sync Log
                       </Link>

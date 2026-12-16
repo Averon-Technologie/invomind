@@ -9,6 +9,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatCurrency, formatShortDate } from '../utils/format';
+import { Button } from '../components/ui/Button';
 
 export function ApprovalsPage() {
   const { activeOrganizationId, hasPermission } = useAuth();
@@ -118,7 +119,7 @@ export function ApprovalsPage() {
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700"
+            className="rounded-lg border border-slate-300 bg-night-field px-3 py-2 font-medium text-slate-700"
           >
             <option value="">All Priorities</option>
             <option value="urgent">Urgent</option>
@@ -146,7 +147,7 @@ export function ApprovalsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to={`/invoices/${item.invoice_id}`}
-                      className="text-sm font-bold text-blue-600 hover:underline"
+                      className="text-sm font-medium text-accent hover:underline"
                     >
                       {item.invoice_number || `Invoice #${item.invoice_id}`}
                     </Link>
@@ -170,14 +171,14 @@ export function ApprovalsPage() {
                   </div>
                   <Link
                     to={`/invoices/${item.invoice_id}`}
-                    className="mt-1 inline-block text-xs font-medium text-blue-600 hover:underline"
+                    className="mt-1 inline-block text-xs font-medium text-accent hover:underline"
                   >
                     Inspect Full Workbench →
                   </Link>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-xs">
+              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-xs">
                 {hasPermission('approvals:decide') && (
                   <>
                     <input
@@ -192,27 +193,13 @@ export function ApprovalsPage() {
                       placeholder="Review comment / reason..."
                       className="min-w-[220px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5"
                     />
-                    <button
-                      type="button"
-                      onClick={() => void handleDecision(item.invoice_id, 'approve')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDecision(item.invoice_id, 'reject')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                      Reject
-                    </button>
+                    <Button variant="primary" size="sm" icon={CheckCircle2} type="button" onClick={() => void handleDecision(item.invoice_id, 'approve')}>Approve</Button>
+                    <Button variant="danger" size="sm" icon={XCircle} type="button" onClick={() => void handleDecision(item.invoice_id, 'reject')}>Reject</Button>
                   </>
                 )}
 
                 {orgUsers.length > 0 && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <select
                       value={assigneeByInvoice[item.invoice_id] ?? String(item.assigned_reviewer_id || '')}
                       onChange={(e) =>
@@ -221,7 +208,7 @@ export function ApprovalsPage() {
                           [item.invoice_id]: e.target.value,
                         }))
                       }
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                      className="rounded-lg border border-slate-300 bg-night-field px-2.5 py-1.5"
                     >
                       <option value="">Assign reviewer...</option>
                       {orgUsers.map((u) => (
@@ -230,14 +217,7 @@ export function ApprovalsPage() {
                         </option>
                       ))}
                     </select>
-                    <button
-                      type="button"
-                      onClick={() => void handleAssign(item.invoice_id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Assign
-                    </button>
+                    <Button variant="secondary" size="sm" icon={UserCheck} type="button" onClick={() => void handleAssign(item.invoice_id)}>Assign</Button>
                   </div>
                 )}
               </div>

@@ -17,10 +17,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { Button } from '../ui/Button';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { DetailedHealthResponse, NotificationResponse } from '../../types/api';
 import { formatDateTime } from '../../utils/format';
+
+const ICON = { size: 16, strokeWidth: 1.5 } as const;
 
 interface NavItem {
   to: string;
@@ -31,15 +34,15 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'analytics:read' },
-  { to: '/invoices', label: 'Invoices & Intake', icon: FileSpreadsheet, permission: 'invoices:read' },
-  { to: '/action-center', label: 'Action Center', icon: AlertTriangle, permission: 'invoices:read' },
-  { to: '/approvals', label: 'Approvals Queue', icon: CheckSquare, permission: 'approvals:review' },
+  { to: '/invoices', label: 'Invoices', icon: FileSpreadsheet, permission: 'invoices:read' },
+  { to: '/action-center', label: 'Action center', icon: AlertTriangle, permission: 'invoices:read' },
+  { to: '/approvals', label: 'Approvals queue', icon: CheckSquare, permission: 'approvals:review' },
   { to: '/vendors', label: 'Vendors', icon: Building2, permission: 'invoices:read' },
-  { to: '/erp', label: 'ERP Sync', icon: PlugZap, permission: 'erp:export' },
-  { to: '/users', label: 'Team & RBAC', icon: Users, permission: 'users:read' },
+  { to: '/erp', label: 'ERP sync', icon: PlugZap, permission: 'erp:export' },
+  { to: '/users', label: 'Team and roles', icon: Users, permission: 'users:read' },
   { to: '/organization', label: 'Organization', icon: ShieldCheck },
-  { to: '/audit-logs', label: 'Audit Logs', icon: Activity, permission: 'audit:read' },
-  { to: '/profile', label: 'Profile & Security', icon: UserCircle },
+  { to: '/audit-logs', label: 'Audit logs', icon: Activity, permission: 'audit:read' },
+  { to: '/profile', label: 'Profile and security', icon: UserCircle },
 ];
 
 export function AppLayout() {
@@ -116,37 +119,37 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-canvas text-ink">
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Left Sidebar (PPT Navy Theme) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800 bg-[#0B1528] text-slate-200 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line bg-surface transition-transform lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-800/80 px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-sm font-bold text-slate-950">
+        <div className="flex h-16 items-center justify-between border-b border-line px-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-night">
               IM
             </div>
             <div>
-              <div className="text-sm font-bold tracking-tight text-white">InvoMind</div>
-              <div className="text-[11px] font-medium text-emerald-400">Agentic Invoice AI</div>
+              <div className="text-xl font-semibold leading-none tracking-tight text-ink">InvoMind</div>
+              <div className="mt-1 text-xs text-ink-3">Invoice processing</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-800 lg:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink lg:hidden"
+            aria-label="Close menu"
           >
-            <X className="h-5 w-5" />
+            <X {...ICON} />
           </button>
         </div>
 
@@ -159,71 +162,65 @@ export function AppLayout() {
                 to={item.to}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
-                      ? 'bg-blue-600/20 text-emerald-300 ring-1 ring-blue-500/30'
-                      : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                      ? 'bg-sunken font-medium text-ink shadow-[inset_2px_0_0_var(--color-accent)]'
+                      : 'text-ink-2 hover:bg-sunken hover:text-ink'
                   }`
                 }
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon {...ICON} className="shrink-0" />
                 <span>{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="border-t border-slate-800/80 p-4">
-          <div className="rounded-lg bg-slate-900/80 p-3 text-xs ring-1 ring-slate-800">
-            <div className="font-semibold text-white">{user?.full_name}</div>
-            <div className="mt-0.5 truncate text-slate-400">{user?.email}</div>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                {user?.role_display_name || user?.role_name}
-              </span>
-            </div>
+        <div className="border-t border-line p-4">
+          <div className="text-xs">
+            <div className="truncate text-sm font-medium text-ink">{user?.full_name}</div>
+            <div className="mt-1 truncate text-ink-3">{user?.email}</div>
+            <div className="mt-1 text-ink-2">{user?.role_display_name || user?.role_name}</div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            icon={LogOut}
             onClick={handleLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="mt-4 w-full !justify-start !px-3 !text-sm"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
+            Sign out
+          </Button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-ink-2 hover:bg-sunken lg:hidden"
+              aria-label="Open menu"
             >
-              <Menu className="h-4 w-4" />
+              <Menu {...ICON} />
             </button>
 
             {user?.organization ? (
               <div className="flex items-center gap-2 text-sm">
-                <Building2 className="h-4 w-4 text-slate-400" />
-                <span className="font-semibold text-slate-800">{user.organization.name}</span>
-                <span className="hidden text-xs text-slate-400 sm:inline">
-                  ({user.organization.slug})
-                </span>
+                <Building2 {...ICON} className="text-ink-3" />
+                <span className="font-medium text-ink">{user.organization.name}</span>
+                <span className="hidden text-xs text-ink-3 sm:inline">({user.organization.slug})</span>
               </div>
             ) : (
               availableOrganizations.length > 0 && (
                 <div className="flex items-center gap-2 text-sm">
-                  <Building2 className="h-4 w-4 text-blue-600" />
+                  <Building2 {...ICON} className="text-ink-3" />
                   <select
                     value={activeOrganizationId ?? ''}
                     onChange={(e) =>
                       setActiveOrganizationId(e.target.value ? Number(e.target.value) : null)
                     }
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
+                    className="h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink"
                   >
                     {availableOrganizations.map((org) => (
                       <option key={org.id} value={org.id}>
@@ -236,40 +233,39 @@ export function AppLayout() {
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {health && (
-              <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs sm:flex">
+              <div className="hidden items-center gap-2 text-xs text-ink-2 sm:flex">
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    health.status === 'ok' ? 'bg-emerald-500' : 'bg-amber-500'
+                    health.status === 'ok' ? 'bg-signal-ok' : 'bg-signal-warn'
                   }`}
+                  aria-hidden="true"
                 />
-                <span className="font-medium text-slate-600">
-                  API {health.status.toUpperCase()}
-                </span>
+                <span>API {health.status}</span>
               </div>
             )}
 
-            {/* Notifications Popover */}
+            {/* Notifications popover */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                className="relative rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100"
+                className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-ink-2 transition-colors hover:bg-sunken"
                 aria-label="Notifications"
               >
-                <Bell className="h-4 w-4" />
+                <Bell {...ICON} />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-accent px-1 text-xs font-medium tabular-nums text-night">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <span className="text-xs font-semibold text-slate-800">
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-line bg-surface shadow-lg shadow-black/40">
+                  <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                    <span className="text-xs font-medium text-ink">
                       Notifications ({unreadCount} unread)
                     </span>
                     <div className="flex items-center gap-3">
@@ -277,7 +273,7 @@ export function AppLayout() {
                         <button
                           type="button"
                           onClick={() => void handleMarkAllRead()}
-                          className="text-xs font-medium text-blue-600 hover:text-blue-800"
+                          className="text-xs text-ink-2 hover:text-ink"
                         >
                           Mark all read
                         </button>
@@ -285,41 +281,38 @@ export function AppLayout() {
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
-                        className="text-xs text-slate-400 hover:text-slate-700"
+                        className="text-xs text-ink-3 hover:text-ink"
                       >
                         Close
                       </button>
                     </div>
                   </div>
-                  <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                  <div className="max-h-80 divide-y divide-line overflow-y-auto">
                     {notifications.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-slate-500">
-                        No notifications yet.
-                      </div>
+                      <div className="px-4 py-4 text-center text-xs text-ink-3">No notifications yet.</div>
                     ) : (
                       notifications.map((n) => (
                         <div
                           key={n.id}
-                          className={`p-3 text-xs ${n.is_read ? 'bg-white' : 'bg-blue-50/40'}`}
+                          className={`px-4 py-3 text-xs ${n.is_read ? 'bg-surface' : 'bg-sunken'}`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-slate-800">{n.title}</span>
+                            <span className="font-medium text-ink">{n.title}</span>
                             {!n.is_read && (
                               <button
                                 type="button"
                                 onClick={() => void handleMarkRead(n.id)}
                                 title="Mark as read"
-                                className="text-blue-600 hover:text-blue-800"
+                                aria-label="Mark as read"
+                                className="text-ink-3 hover:text-ink"
                               >
-                                <CheckCheck className="h-3.5 w-3.5" />
+                                <CheckCheck {...ICON} />
                               </button>
                             )}
                           </div>
-                          <p className="mt-1 text-slate-600">{n.message}</p>
-                          <div className="mt-1.5 flex items-center justify-between">
-                            <span className="text-[10px] text-slate-400">
-                              {formatDateTime(n.created_at)}
-                            </span>
+                          <p className="mt-1 text-ink-2">{n.message}</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="text-xs text-ink-3">{formatDateTime(n.created_at)}</span>
                             {n.invoice_id && (
                               <button
                                 type="button"
@@ -328,9 +321,9 @@ export function AppLayout() {
                                   setNotifOpen(false);
                                   navigate(`/invoices/${n.invoice_id}`);
                                 }}
-                                className="text-[11px] font-semibold text-blue-600 hover:underline"
+                                className="text-xs font-medium text-ink hover:underline"
                               >
-                                Open Invoice #{n.invoice_id}
+                                Open invoice #{n.invoice_id}
                               </button>
                             )}
                           </div>

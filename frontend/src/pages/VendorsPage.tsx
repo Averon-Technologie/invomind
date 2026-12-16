@@ -7,6 +7,7 @@ import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
+import { Button } from '../components/ui/Button';
 
 export function VendorsPage() {
   const { activeOrganizationId, hasPermission } = useAuth();
@@ -151,14 +152,7 @@ export function VendorsPage() {
           </p>
         </div>
         {hasPermission('invoices:process') && (
-          <button
-            type="button"
-            onClick={() => setShowCreate((s) => !s)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Vendor
-          </button>
+          <Button variant="primary" size="sm" icon={Plus} type="button" onClick={() => setShowCreate((s) => !s)}>Add vendor</Button>
         )}
       </div>
 
@@ -195,13 +189,7 @@ export function VendorsPage() {
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <div className="sm:col-span-2 lg:col-span-4">
-              <button
-                type="submit"
-                disabled={creating}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                {creating ? 'Saving...' : 'Save Vendor'}
-              </button>
+              <Button variant="primary" size="sm" type="submit" disabled={creating}>{creating ? 'Saving...' : 'Save vendor'}</Button>
             </div>
           </form>
         </Card>
@@ -211,13 +199,7 @@ export function VendorsPage() {
         <Card
           title={`Edit Vendor: ${editingVendor.name}`}
           actions={
-            <button
-              type="button"
-              onClick={() => setEditingVendor(null)}
-              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <Button variant="ghost" size="sm" iconOnly icon={X} aria-label="Close" type="button" onClick={() => setEditingVendor(null)} />
           }
         >
           <form onSubmit={handleUpdate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
@@ -284,7 +266,7 @@ export function VendorsPage() {
               <select
                 value={editRiskTier}
                 onChange={(e) => setEditRiskTier(e.target.value as 'low' | 'medium' | 'high')}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-sm"
               >
                 <option value="low">Low Risk</option>
                 <option value="medium">Medium Risk</option>
@@ -301,20 +283,8 @@ export function VendorsPage() {
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-4 flex gap-2">
-              <button
-                type="submit"
-                disabled={updating}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {updating ? 'Saving...' : 'Save Changes'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingVendor(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
+              <Button variant="primary" size="sm" type="submit" disabled={updating}>{updating ? 'Saving...' : 'Save changes'}</Button>
+              <Button variant="secondary" size="sm" type="button" onClick={() => setEditingVendor(null)}>Cancel</Button>
             </div>
           </form>
         </Card>
@@ -349,7 +319,7 @@ export function VendorsPage() {
                   <th className="pb-2.5 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {vendors.map((v) => (
                   <tr key={v.id}>
                     <td className="py-3">
@@ -375,24 +345,10 @@ export function VendorsPage() {
                     <td className="py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {hasPermission('invoices:process') && (
-                          <button
-                            type="button"
-                            onClick={() => startEdit(v)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit
-                          </button>
+                          <Button variant="secondary" size="xs" icon={Pencil} type="button" onClick={() => startEdit(v)}>Edit</Button>
                         )}
                         {hasPermission('approvals:decide') && (
-                          <button
-                            type="button"
-                            onClick={() => void handleVerifyToggle(v)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            {v.is_verified ? 'Unverify' : 'Verify'}
-                          </button>
+                          <Button variant="secondary" size="xs" icon={ShieldCheck} type="button" onClick={() => void handleVerifyToggle(v)}>{v.is_verified ? 'Unverify' : 'Verify'}</Button>
                         )}
                       </div>
                     </td>

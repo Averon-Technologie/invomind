@@ -8,6 +8,7 @@ import {
   FileText,
   RefreshCw,
   TrendingUp,
+  Upload,
 } from 'lucide-react';
 import { apiRequest, ApiClientError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -19,9 +20,43 @@ import type {
   ProcessingPerformanceResponse,
 } from '../types/api';
 import { Badge } from '../components/ui/Badge';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
-import { formatCurrency, formatDurationSeconds } from '../utils/format';
+import {
+  formatCurrencyWhole,
+  formatDurationSeconds,
+  formatNumber,
+  humanize,
+} from '../utils/format';
+
+const ICON = { size: 16, strokeWidth: 1.5 } as const;
+
+function CountRows({ rows, empty }: { rows: { code: string; count: number }[]; empty: string }) {
+  if (rows.length === 0) return <p className="text-xs text-ink-3">{empty}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r) => (
+        <li key={r.code} className="flex items-center justify-between gap-3 py-2 text-xs">
+          <span className="font-mono text-ink-2">{r.code}</span>
+          <span className="tabular-nums text-ink">{formatNumber(r.count)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-xs text-ink-2">{label}</div>
+      <div className="mt-1 font-display text-3xl tabular-nums text-ink">{value}</div>
+    </div>
+  );
+}
+
+/** Round a pixel height to the 4px grid. */
+const snap = (px: number) => Math.round(px / 4) * 4;
 
 export function DashboardPage() {
   const { user, activeOrganizationId } = useAuth();
@@ -66,7 +101,7 @@ export function DashboardPage() {
       setBreakdown(br);
       setPerf(pf);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to load analytics.');
+      setError(err instanceof ApiClientError ? err.message : 'Unable to load the overview.');
     } finally {
       setLoading(false);
     }
@@ -76,258 +111,235 @@ export function DashboardPage() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  if (loading) return <Spinner label="Loading organization analytics..." />;
+  if (loading) return <Spinner label="Loading overview" />;
   if (error) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
-        {error}
-      </div>
+      <div className="rounded-xl border border-line bg-surface p-5 text-sm text-signal-bad">{error}</div>
     );
   }
 
+  const stages = overview ? Object.entries(overview.status_breakdown) : [];
+  const maxStage = Math.max(...stages.map(([, count]) => count), 1);
+  const vendors = breakdown?.top_vendors ?? [];
+  const maxSpend = Math.max(...vendors.map((v) => Number(v.total_spend) || 0), 1);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="stagger space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Executive Overview</h1>
-          <p className="text-sm text-slate-500">
-            Live SQL-aggregated invoice processing, AI agent latency, and financial posture.
+          <h1 className="font-display text-5xl text-ink">Overview</h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Invoice volume, review status, spend and processing times.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
+        <div className="flex w-full items-center gap-3 sm:w-auto">
+          <Button
+            variant="secondary"
+            icon={RefreshCw}
             onClick={() => void loadDashboard()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="flex-1 sm:flex-none"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
             Refresh
-          </button>
-          <Link
-            to="/invoices"
-            className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-          >
-            Upload Invoice
-          </Link>
+          </Button>
+          <ButtonLink to="/invoices" variant="primary" icon={Upload} className="flex-1 sm:flex-none">
+            Upload invoice
+          </ButtonLink>
         </div>
       </div>
 
-      {/* Super Admin Platform-Wide Strip */}
       {platformOverview && (
-        <Card
-          title="Platform-Wide Summary (Super Admin)"
-          subtitle="Cross-tenant totals across all organizations on InvoMind"
-        >
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 text-xs">
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">Organizations</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-slate-900">
-                {platformOverview.total_organizations}
-              </div>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">Active Orgs</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-emerald-700">
-                {platformOverview.active_organizations}
-              </div>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">Total Users</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-slate-900">
-                {platformOverview.total_users}
-              </div>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">Active Users</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-emerald-700">
-                {platformOverview.active_users}
-              </div>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">Platform Invoices</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-slate-900">
-                {platformOverview.total_invoices}
-              </div>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3">
-              <div className="text-slate-500">ERP Synced</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-blue-700">
-                {platformOverview.total_erp_synced_invoices}
-              </div>
-            </div>
+        <Card title="Platform summary" subtitle="Totals across all organizations">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+            <Stat label="Organizations" value={formatNumber(platformOverview.total_organizations)} />
+            <Stat label="Active organizations" value={formatNumber(platformOverview.active_organizations)} />
+            <Stat label="Users" value={formatNumber(platformOverview.total_users)} />
+            <Stat label="Active users" value={formatNumber(platformOverview.active_users)} />
+            <Stat label="Invoices" value={formatNumber(platformOverview.total_invoices)} />
+            <Stat label="Synced to ERP" value={formatNumber(platformOverview.total_erp_synced_invoices)} />
           </div>
           {!activeOrganizationId && (
-            <p className="mt-3 text-xs text-amber-700">
-              No active organization selected yet. Create or select an organization from{' '}
-              <Link to="/organization" className="font-semibold underline">
-                Organization Settings
+            <p className="mt-4 text-xs text-ink-2">
+              No organization selected. Create or select one in{' '}
+              <Link to="/organization" className="text-accent underline hover:text-accent-hover">
+                Organization settings
               </Link>{' '}
-              to view tenant-level analytics.
+              to see its analytics.
             </p>
           )}
         </Card>
       )}
 
-      {/* KPI Cards */}
       {overview && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Total Invoices</span>
-              <FileText className="h-4 w-4 text-blue-600" />
+        <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <div className="bg-surface p-5">
+            <div className="flex items-center justify-between text-xs text-ink-2">
+              <span>Total invoices</span>
+              <FileText {...ICON} className="text-ink-3" />
             </div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-              {overview.total_invoices}
+            <div className="mt-2 font-display text-5xl tabular-nums text-ink">
+              {formatNumber(overview.total_invoices)}
             </div>
-            <div className="mt-1 text-xs text-slate-500 tabular-nums">
-              Gross Value: {formatCurrency(overview.total_amount)}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Pending Review</span>
-              <Clock className="h-4 w-4 text-amber-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-amber-700">
-              {overview.pending_review_count}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              Duplicate flagged: {overview.duplicate_flagged_count}
+            <div className="mt-1 text-xs tabular-nums text-ink-3">
+              Gross value {formatCurrencyWhole(overview.total_amount)}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Approved &amp; ERP Synced</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          <div className="bg-surface p-5">
+            <div className="flex items-center justify-between text-xs text-ink-2">
+              <span>Pending review</span>
+              <Clock {...ICON} className="text-ink-3" />
             </div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">
-              {overview.approved_count + overview.erp_synced_count}
+            <div className="mt-2 font-display text-5xl tabular-nums text-accent">
+              {formatNumber(overview.pending_review_count)}
             </div>
-            <div className="mt-1 text-xs text-slate-500 tabular-nums">
-              Cleared Spend: {formatCurrency(overview.approved_amount)}
+            <div className="mt-1 text-xs tabular-nums text-ink-3">
+              {formatNumber(overview.duplicate_flagged_count)} flagged as duplicates
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-              <span>Avg Confidence / Anomalies</span>
-              <TrendingUp className="h-4 w-4 text-indigo-600" />
+          <div className="bg-surface p-5">
+            <div className="flex items-center justify-between text-xs text-ink-2">
+              <span>Approved or synced to ERP</span>
+              <CheckCircle2 {...ICON} className="text-ink-3" />
             </div>
-            <div className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
+            <div className="mt-2 font-display text-5xl tabular-nums text-ink">
+              {formatNumber(overview.approved_count + overview.erp_synced_count)}
+            </div>
+            <div className="mt-1 text-xs tabular-nums text-ink-3">
+              Cleared spend {formatCurrencyWhole(overview.approved_amount)}
+            </div>
+          </div>
+
+          <div className="bg-surface p-5">
+            <div className="flex items-center justify-between text-xs text-ink-2">
+              <span>Average confidence</span>
+              <TrendingUp {...ICON} className="text-ink-3" />
+            </div>
+            <div className="mt-2 font-display text-5xl tabular-nums text-ink">
               {overview.average_extraction_confidence !== null
                 ? `${Math.round(overview.average_extraction_confidence * 100)}%`
                 : '—'}
             </div>
-            <div className="mt-1 flex items-center gap-1 text-xs text-rose-700">
-              <AlertTriangle className="h-3 w-3" />
-              <span>{overview.high_risk_anomaly_count} high-risk invoice(s)</span>
+            <div className="mt-1 flex items-center gap-1 text-xs tabular-nums text-ink-3">
+              <AlertTriangle {...ICON} className="shrink-0" />
+              <span>
+                {formatNumber(overview.high_risk_anomaly_count)} high-risk{' '}
+                {overview.high_risk_anomaly_count === 1 ? 'invoice' : 'invoices'}
+              </span>
             </div>
           </div>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Status Distribution */}
-        {overview && (
-          <Card title="Invoice Lifecycle Breakdown" subtitle="Live counts grouped by current stage">
-            {Object.keys(overview.status_breakdown).length === 0 ? (
-              <p className="text-sm text-slate-500">No invoices uploaded yet.</p>
+      {overview && breakdown && (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card title="Invoices by stage" subtitle="Count per current stage" className="lg:col-span-2">
+            {stages.length === 0 ? (
+              <p className="text-sm text-ink-3">No invoices uploaded yet.</p>
             ) : (
-              <div className="space-y-3">
-                {Object.entries(overview.status_breakdown).map(([statusKey, count]) => {
+              <ul className="flex gap-3 overflow-x-auto" aria-label="Invoices by stage">
+                {stages.map(([statusKey, count], idx) => {
                   const pct = overview.total_invoices
                     ? Math.round((count / overview.total_invoices) * 100)
                     : 0;
+                  const barHeight = count === 0 ? 0 : Math.max(4, snap((count / maxStage) * 176));
+                  const highlight = statusKey === 'pending_review';
                   return (
-                    <div key={statusKey}>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <Badge>{statusKey}</Badge>
-                        <span className="font-mono font-semibold text-slate-700 tabular-nums">
-                          {count} ({pct}%)
+                    <li
+                      key={statusKey}
+                      className="min-w-16 flex-1"
+                      title={`${humanize(statusKey)}: ${count} (${pct}%)`}
+                    >
+                      <div className="flex h-52 flex-col items-center justify-end gap-1 border-b border-line-strong">
+                        <span className="text-sm font-medium tabular-nums text-ink">
+                          {formatNumber(count)}
                         </span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-blue-600"
-                          style={{ width: `${pct}%` }}
+                          className={`bar-grow w-full max-w-12 rounded-t-sm ${highlight ? 'bg-accent' : 'bg-bar'}`}
+                          style={{ height: barHeight, animationDelay: `${320 + idx * 70}ms` }}
                         />
                       </div>
-                    </div>
+                      <div className="mt-2 h-8 text-center text-xs leading-4 text-ink-2">
+                        {humanize(statusKey)}
+                      </div>
+                      <div className="mt-1 text-center text-xs tabular-nums text-ink-3">{pct}%</div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </Card>
-        )}
 
-        {/* Top Vendors */}
-        {breakdown && (
-          <Card title="Top Vendors by Spend" subtitle="Aggregated across organization invoices">
-            {breakdown.top_vendors.length === 0 ? (
-              <p className="text-sm text-slate-500">No vendor spend recorded yet.</p>
+          <Card title="Top vendors by spend" subtitle="All invoices in this organization">
+            {vendors.length === 0 ? (
+              <p className="text-sm text-ink-3">No vendor spend recorded yet.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-slate-500">
-                      <th className="pb-2 font-semibold">Vendor</th>
-                      <th className="pb-2 text-right font-semibold">Invoices</th>
-                      <th className="pb-2 text-right font-semibold">Total Spend</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {breakdown.top_vendors.map((v, idx) => (
-                      <tr key={`${v.vendor_id ?? 'none'}-${idx}`}>
-                        <td className="py-2.5 font-medium text-slate-800">{v.vendor_name}</td>
-                        <td className="py-2.5 text-right font-mono tabular-nums">{v.invoice_count}</td>
-                        <td className="py-2.5 text-right font-mono font-semibold tabular-nums">
-                          {formatCurrency(v.total_spend)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ol className="space-y-4">
+                {vendors.map((v, idx) => {
+                  const spend = Number(v.total_spend) || 0;
+                  return (
+                    <li key={`${v.vendor_id ?? 'none'}-${idx}`}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="truncate text-ink">{v.vendor_name}</span>
+                        <span className="shrink-0 tabular-nums text-ink">
+                          {formatCurrencyWhole(v.total_spend)}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs tabular-nums text-ink-3">
+                        {formatNumber(v.invoice_count)} {v.invoice_count === 1 ? 'invoice' : 'invoices'}
+                      </div>
+                      <div className="mt-2 h-1 rounded-sm bg-sunken">
+                        <div
+                          className="h-full rounded-sm bg-bar"
+                          style={{ width: `${Math.round((spend / maxSpend) * 100)}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </Card>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Agent Performance */}
+      <div className="grid gap-6 lg:grid-cols-5">
         {perf && (
           <Card
-            title="Agentic Pipeline Performance"
-            subtitle={`Validation runs: ${perf.total_validation_runs} (Passed: ${perf.validation_passed_count}, Failed: ${perf.validation_failed_count})`}
+            title="Pipeline performance"
+            subtitle={`${formatNumber(perf.total_validation_runs)} validation runs: ${formatNumber(
+              perf.validation_passed_count
+            )} passed, ${formatNumber(perf.validation_failed_count)} failed`}
+            className="lg:col-span-3"
           >
             {perf.agent_performance.length === 0 ? (
-              <p className="text-sm text-slate-500">Run an AI pipeline on an invoice to view agent metrics.</p>
+              <p className="text-sm text-ink-3">Run the pipeline on an invoice to see agent metrics.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-500">
-                      <th className="pb-2 font-semibold">Agent</th>
-                      <th className="pb-2 text-right font-semibold">Runs</th>
-                      <th className="pb-2 text-right font-semibold">Fallbacks</th>
-                      <th className="pb-2 text-right font-semibold">Avg Time</th>
+                    <tr className="border-b border-line text-ink-3">
+                      <th className="pb-3 font-medium">Agent</th>
+                      <th className="pb-3 text-right font-medium">Runs</th>
+                      <th className="pb-3 text-right font-medium">Fallbacks</th>
+                      <th className="pb-3 text-right font-medium">Average time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {perf.agent_performance.map((ag) => (
                       <tr key={ag.agent_name}>
-                        <td className="py-2 font-medium text-slate-800">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Cpu className="h-3.5 w-3.5 text-blue-600" />
+                        <td className="py-3 text-ink">
+                          <span className="inline-flex items-center gap-2">
+                            <Cpu {...ICON} className="text-ink-3" />
                             {ag.agent_name}
                           </span>
                         </td>
-                        <td className="py-2 text-right font-mono tabular-nums">{ag.runs}</td>
-                        <td className="py-2 text-right font-mono tabular-nums">{ag.fallback_runs}</td>
-                        <td className="py-2 text-right font-mono tabular-nums">
-                          {ag.avg_duration_ms !== null ? `${ag.avg_duration_ms.toFixed(1)} ms` : '—'}
+                        <td className="py-3 text-right tabular-nums text-ink">{formatNumber(ag.runs)}</td>
+                        <td className="py-3 text-right tabular-nums text-ink">
+                          {formatNumber(ag.fallback_runs)}
+                        </td>
+                        <td className="py-3 text-right tabular-nums text-ink">
+                          {ag.avg_duration_ms !== null ? `${formatNumber(ag.avg_duration_ms)} ms` : '—'}
                         </td>
                       </tr>
                     ))}
@@ -338,139 +350,93 @@ export function DashboardPage() {
           </Card>
         )}
 
-        {/* System Health */}
         {health && (
-          <Card title="Backend Subsystem Health" subtitle={`Environment: ${health.environment}`}>
-            <div className="space-y-2.5">
+          <Card
+            title="System health"
+            subtitle={`Environment: ${health.environment}`}
+            className={perf ? 'lg:col-span-2' : 'lg:col-span-5'}
+          >
+            <ul className="divide-y divide-line">
               {Object.entries(health.checks).map(([key, check]) => (
-                <div
-                  key={key}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
-                >
+                <li key={key} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div>
-                    <div className="font-semibold capitalize text-slate-800">
-                      {key.replaceAll('_', ' ')}
-                    </div>
-                    <div className="mt-0.5 text-slate-500">{check.detail}</div>
+                    <div className="text-sm text-ink">{humanize(key)}</div>
+                    <div className="mt-1 text-xs text-ink-3">{check.detail}</div>
                   </div>
                   <Badge>{check.status}</Badge>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </Card>
         )}
       </div>
 
-      {/* Step 06 Operational Monitoring: Turnaround Times, Exception Breakdown & Bottlenecks */}
       {perf && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-5">
           <Card
-            title="Turnaround Time &amp; Exception Monitoring"
-            subtitle="Measured directly from invoice arrival, AI processing, approval, and ERP timestamps"
+            title="Turnaround and exceptions"
+            subtitle="Measured from invoice arrival, processing, approval and ERP timestamps"
+            className="lg:col-span-2"
           >
-            <div className="space-y-4 text-xs">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-slate-500">Arrival &rarr; Processed</div>
-                  <div className="mt-1 font-mono text-base font-bold text-slate-900">
-                    {formatDurationSeconds(perf.avg_seconds_to_processed)}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-slate-500">Arrival &rarr; Approved</div>
-                  <div className="mt-1 font-mono text-base font-bold text-emerald-700">
-                    {formatDurationSeconds(perf.avg_seconds_to_approved)}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-slate-500">Approved &rarr; ERP Sync</div>
-                  <div className="mt-1 font-mono text-base font-bold text-blue-700">
-                    {formatDurationSeconds(perf.avg_seconds_to_erp_sync)}
-                  </div>
-                </div>
+            <div className="space-y-6 text-xs">
+              <div className="grid grid-cols-3 gap-4">
+                <Stat label="Arrival to processed" value={formatDurationSeconds(perf.avg_seconds_to_processed)} />
+                <Stat label="Arrival to approved" value={formatDurationSeconds(perf.avg_seconds_to_approved)} />
+                <Stat label="Approved to ERP sync" value={formatDurationSeconds(perf.avg_seconds_to_erp_sync)} />
               </div>
 
               <div>
-                <div className="mb-2 font-semibold text-slate-700">Active Exception Queue</div>
-                <div className="flex flex-wrap gap-2">
-                  {Object.entries(perf.exception_breakdown || {}).map(([key, count]) => (
-                    <span
-                      key={key}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono"
-                    >
-                      {key.replaceAll('_', ' ')}: <strong>{count}</strong>
-                    </span>
-                  ))}
-                </div>
+                <div className="mb-2 font-medium text-ink-2">Active exceptions</div>
+                {Object.keys(perf.exception_breakdown || {}).length === 0 ? (
+                  <p className="text-ink-3">No active exceptions.</p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {Object.entries(perf.exception_breakdown).map(([key, count]) => (
+                      <li key={key} className="flex items-center justify-between gap-3 py-2">
+                        <span className="text-ink-2">{humanize(key)}</span>
+                        <span className="tabular-nums text-ink">{formatNumber(count)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               {perf.bottlenecks.length > 0 && (
-                <div className="space-y-1.5 border-t border-slate-100 pt-3">
-                  <div className="font-semibold text-amber-800">
-                    Monitoring Agent Bottleneck Alerts
-                  </div>
-                  {perf.bottlenecks.map((alert, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900"
-                    >
-                      {alert}
-                    </div>
-                  ))}
+                <div className="border-t border-line pt-4">
+                  <div className="mb-2 font-medium text-ink-2">Bottleneck alerts</div>
+                  <ul className="divide-y divide-line">
+                    {perf.bottlenecks.map((alert, idx) => (
+                      <li key={idx} className="py-2 text-ink-2">
+                        {alert}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
           </Card>
 
           <Card
-            title="Recurring Failures &amp; Missing Fields"
-            subtitle="Patterns identified from persisted validation and extraction records"
+            title="Recurring failures and missing fields"
+            subtitle="Patterns from stored validation and extraction records"
+            className="lg:col-span-3"
             actions={
-              <Link
-                to="/action-center"
-                className="text-xs font-semibold text-blue-600 hover:underline"
-              >
-                Open Action Center
-              </Link>
+              <ButtonLink to="/action-center" variant="link" chevron>
+                Open action center
+              </ButtonLink>
             }
           >
-            <div className="grid gap-4 sm:grid-cols-2 text-xs">
+            <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <div className="mb-2 font-semibold text-slate-700">Top Validation Failures</div>
-                {perf.top_validation_errors.length === 0 ? (
-                  <p className="text-slate-500">No recurring validation failures recorded.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {perf.top_validation_errors.map((e) => (
-                      <div
-                        key={e.code}
-                        className="flex items-center justify-between rounded bg-rose-50 px-2.5 py-1.5 text-rose-900"
-                      >
-                        <span className="font-mono font-semibold">{e.code}</span>
-                        <span className="font-mono font-bold">{e.count}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="mb-2 text-xs font-medium text-ink-2">Top validation failures</div>
+                <CountRows
+                  rows={perf.top_validation_errors}
+                  empty="No recurring validation failures recorded."
+                />
               </div>
-
               <div>
-                <div className="mb-2 font-semibold text-slate-700">Top Missing Fields</div>
-                {perf.top_missing_fields.length === 0 ? (
-                  <p className="text-slate-500">No missing fields recorded yet.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {perf.top_missing_fields.map((m) => (
-                      <div
-                        key={m.code}
-                        className="flex items-center justify-between rounded bg-amber-50 px-2.5 py-1.5 text-amber-900"
-                      >
-                        <span className="font-mono font-semibold">{m.code}</span>
-                        <span className="font-mono font-bold">{m.count}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <div className="mb-2 text-xs font-medium text-ink-2">Top missing fields</div>
+                <CountRows rows={perf.top_missing_fields} empty="No missing fields recorded yet." />
               </div>
             </div>
           </Card>

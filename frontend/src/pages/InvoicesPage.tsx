@@ -27,6 +27,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatBytes, formatCurrency, formatDateTime, formatShortDate } from '../utils/format';
+import { Button, ButtonLink, tabClass } from '../components/ui/Button';
 
 export function InvoicesPage() {
   const { activeOrganizationId, hasPermission } = useAuth();
@@ -327,22 +328,13 @@ export function InvoicesPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {hasPermission('invoices:upload') && (
-            <button
-              type="button"
-              onClick={handleEmailSync}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              Email Intake Sync
-            </button>
+            <Button variant="secondary" size="sm" icon={Mail} type="button" onClick={handleEmailSync}>Email intake sync</Button>
           )}
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium">
+          <div className="inline-flex gap-1 rounded-lg bg-sunken p-1">
             <button
               type="button"
               onClick={() => setTab('list')}
-              className={`rounded-md px-3 py-1.5 ${
-                tab === 'list' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={tabClass(tab === 'list')}
             >
               Invoice Queue ({total})
             </button>
@@ -351,18 +343,14 @@ export function InvoicesPage() {
                 <button
                   type="button"
                   onClick={() => setTab('single')}
-                  className={`rounded-md px-3 py-1.5 ${
-                    tab === 'single' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={tabClass(tab === 'single')}
                 >
                   Single Upload
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab('bulk')}
-                  className={`rounded-md px-3 py-1.5 ${
-                    tab === 'bulk' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={tabClass(tab === 'bulk')}
                 >
                   Bulk Upload
                 </button>
@@ -371,11 +359,9 @@ export function InvoicesPage() {
             <button
               type="button"
               onClick={() => setTab('history')}
-              className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 ${
-                tab === 'history' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={tabClass(tab === 'history')}
             >
-              <History className="h-3.5 w-3.5" />
+              <History size={16} strokeWidth={1.5} />
               Upload History
             </button>
           </div>
@@ -384,26 +370,20 @@ export function InvoicesPage() {
 
       {/* Email Intake Sync Report Banner */}
       {emailSyncReport && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs">
+        <div className="rounded-xl border border-line bg-surface p-4 text-xs">
           <div className="flex items-center justify-between">
             <div className="font-semibold text-slate-900">
               Email Intake Result: {emailSyncReport.messages_scanned} email(s) scanned ·{' '}
               {emailSyncReport.invoices_ingested} ingested · {emailSyncReport.attachments_failed}{' '}
               rejected attachment(s)
             </div>
-            <button
-              type="button"
-              onClick={() => setEmailSyncReport(null)}
-              className="text-slate-400 hover:text-slate-700"
-            >
-              Dismiss
-            </button>
+            <Button variant="ghost" size="sm" type="button" onClick={() => setEmailSyncReport(null)}>Dismiss</Button>
           </div>
           {typeof emailSyncReport.details?.reason === 'string' && (
-            <p className="mt-1 text-amber-800">{emailSyncReport.details.reason}</p>
+            <p className="mt-1 text-amber-200">{emailSyncReport.details.reason}</p>
           )}
           {emailSyncReport.failures.length > 0 && (
-            <div className="mt-2 space-y-1 text-rose-700">
+            <div className="mt-2 space-y-1 text-red-300">
               {emailSyncReport.failures.map((f, i) => (
                 <div key={`${f.filename}-${i}`}>
                   <strong>{f.filename}</strong>: {f.reason}
@@ -416,22 +396,16 @@ export function InvoicesPage() {
 
       {/* Active Background Job Status Banner */}
       {activeJob && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan/30 bg-cyan/10 px-4 py-3 text-xs text-ink">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-blue-600" />
+            <Clock className="h-4 w-4 text-accent" />
             <span>
               Background Job <code className="font-mono font-semibold">{activeJob.task_id}</code> (Invoice #
               {activeJob.invoice_id}, mode: {activeJob.backend_mode})
             </span>
             <Badge>{activeJob.status}</Badge>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveJob(null)}
-            className="text-blue-700 underline hover:text-blue-900"
-          >
-            Dismiss
-          </button>
+          <Button variant="link" size="sm" type="button" onClick={() => setActiveJob(null)}>Dismiss</Button>
         </div>
       )}
 
@@ -450,7 +424,7 @@ export function InvoicesPage() {
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff"
                 onChange={(e) => setSingleFile(e.target.files?.[0] ?? null)}
-                className="mt-3 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-700"
+                className="mt-3 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-cyan file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-night hover:file:bg-cyan-hover"
               />
             </div>
 
@@ -493,13 +467,7 @@ export function InvoicesPage() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={uploading}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              {uploading ? 'Validating & Uploading...' : 'Upload Invoice'}
-            </button>
+            <Button variant="primary" size="md" type="submit" disabled={uploading}>{uploading ? 'Validating and uploading...' : 'Upload invoice'}</Button>
           </form>
         </Card>
       )}
@@ -517,13 +485,7 @@ export function InvoicesPage() {
               onChange={(e) => setBulkFiles(e.target.files)}
               className="block w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-xs text-slate-600"
             />
-            <button
-              type="submit"
-              disabled={uploading}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              {uploading ? 'Uploading Batch...' : 'Upload Selected Files'}
-            </button>
+            <Button variant="primary" size="md" type="submit" disabled={uploading}>{uploading ? 'Uploading batch...' : 'Upload selected files'}</Button>
           </form>
 
           {bulkResult && (
@@ -533,7 +495,7 @@ export function InvoicesPage() {
                 (of {bulkResult.total_files})
               </div>
               {bulkResult.failed.length > 0 && (
-                <div className="space-y-1 text-rose-700">
+                <div className="space-y-1 text-red-300">
                   {bulkResult.failed.map((f, idx) => (
                     <div key={`${f.filename}-${idx}`}>
                       <strong>{f.filename}</strong>: {f.reason}
@@ -563,7 +525,7 @@ export function InvoicesPage() {
                   <th className="pb-2 font-semibold">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {historyItems.map((h, i) => (
                   <tr key={`${h.filename}-${i}`}>
                     <td className="py-2.5">
@@ -578,11 +540,11 @@ export function InvoicesPage() {
                     <td className="py-2.5 text-slate-600">{h.source_channel || '—'}</td>
                     <td className="py-2.5 text-slate-600">
                       {h.failure_reason ? (
-                        <span className="text-rose-700">{h.failure_reason}</span>
+                        <span className="text-red-300">{h.failure_reason}</span>
                       ) : h.invoice_id ? (
                         <Link
                           to={`/invoices/${h.invoice_id}`}
-                          className="font-semibold text-blue-600 hover:underline"
+                          className="font-medium text-accent hover:underline"
                         >
                           Invoice #{h.invoice_id}
                         </Link>
@@ -618,17 +580,9 @@ export function InvoicesPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               {selectedIds.length > 0 && hasPermission('invoices:process') && (
-                <button
-                  type="button"
-                  disabled={bulkQueueBusy}
-                  onClick={() => void handleBulkEnqueue()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  {bulkQueueBusy
+                <Button variant="primary" size="sm" icon={Play} type="button" disabled={bulkQueueBusy} onClick={() => void handleBulkEnqueue()}>{bulkQueueBusy
                     ? 'Queueing...'
-                    : `Queue ${selectedIds.length} Selected (Async)`}
-                </button>
+                    : `Queue ${selectedIds.length} Selected (Async)`}</Button>
               )}
               <select
                 value={statusFilter}
@@ -636,7 +590,7 @@ export function InvoicesPage() {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700"
+                className="rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-xs font-medium text-slate-700"
               >
               <option value="">All Statuses</option>
               <option value="uploaded">Uploaded</option>
@@ -692,9 +646,9 @@ export function InvoicesPage() {
                     <th className="pb-2.5 text-right font-semibold">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {invoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/70">
+                    <tr key={inv.id} className="hover:bg-sunken">
                       {hasPermission('invoices:process') && (
                         <td className="py-3 pr-2">
                           {!['approved', 'erp_synced'].includes(inv.status) && (
@@ -710,7 +664,7 @@ export function InvoicesPage() {
                       <td className="py-3">
                         <Link
                           to={`/invoices/${inv.id}`}
-                          className="font-semibold text-blue-600 hover:underline"
+                          className="font-medium text-accent hover:underline"
                         >
                           {inv.invoice_number || `Invoice #${inv.id}`}
                         </Link>
@@ -744,45 +698,14 @@ export function InvoicesPage() {
                           {hasPermission('invoices:process') &&
                             !['approved', 'erp_synced'].includes(inv.status) && (
                               <>
-                                <button
-                                  type="button"
-                                  disabled={busyInvoiceId === inv.id}
-                                  onClick={() => void handleRunPipeline(inv.id)}
-                                  title="Run Full AI Pipeline"
-                                  className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
-                                >
-                                  <Cpu className="h-3 w-3" />
-                                  AI Run
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busyInvoiceId === inv.id}
-                                  onClick={() => void handleEnqueue(inv.id)}
-                                  title="Queue Background Job"
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-                                >
-                                  <Play className="h-3 w-3" />
-                                  Async
-                                </button>
+                                <Button variant="secondary" size="xs" icon={Cpu} type="button" disabled={busyInvoiceId === inv.id} onClick={() => void handleRunPipeline(inv.id)} title="Run Full AI Pipeline">AI run</Button>
+                                <Button variant="secondary" size="xs" icon={Play} type="button" disabled={busyInvoiceId === inv.id} onClick={() => void handleEnqueue(inv.id)} title="Queue Background Job">Async</Button>
                               </>
                             )}
-                          <Link
-                            to={`/invoices/${inv.id}`}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            Open
-                          </Link>
+                          <ButtonLink to={`/invoices/${inv.id}`} variant="secondary" size="xs" icon={ExternalLink}>Open</ButtonLink>
                           {hasPermission('invoices:delete') &&
                             !['approved', 'erp_synced'].includes(inv.status) && (
-                              <button
-                                type="button"
-                                onClick={() => void handleDelete(inv.id)}
-                                title="Delete Invoice"
-                                className="rounded-md border border-rose-200 p-1 text-rose-600 hover:bg-rose-50"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              <Button variant="danger" size="xs" iconOnly icon={Trash2} aria-label="Delete Invoice" type="button" onClick={() => void handleDelete(inv.id)} title="Delete Invoice" />
                             )}
                         </div>
                       </td>
@@ -794,27 +717,13 @@ export function InvoicesPage() {
           )}
 
           {totalPages > 1 && (
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+            <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs">
               <span className="text-slate-500">
                 Page {page} of {totalPages}
               </span>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                  className="rounded-md border border-slate-200 px-3 py-1 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-md border border-slate-200 px-3 py-1 disabled:opacity-40"
-                >
-                  Next
-                </button>
+                <Button variant="secondary" size="sm" type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+                <Button variant="secondary" size="sm" type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
               </div>
             </div>
           )}

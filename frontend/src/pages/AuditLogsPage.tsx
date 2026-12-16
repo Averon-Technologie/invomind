@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card';
 import { Spinner } from '../components/ui/Spinner';
 import { useToast } from '../components/ui/Toast';
 import { formatDateTime } from '../utils/format';
+import { Button } from '../components/ui/Button';
 
 export function AuditLogsPage() {
   const { activeOrganizationId } = useAuth();
@@ -62,7 +63,7 @@ export function AuditLogsPage() {
             setPage(1);
           }}
           placeholder="Filter action (e.g. invoice.approved)"
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+          className="rounded-lg border border-slate-300 bg-night-field px-3 py-2 text-xs"
         />
       </div>
 
@@ -81,12 +82,12 @@ export function AuditLogsPage() {
                   <th className="pb-2.5 font-semibold">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {logs.map((log) => (
                   <tr key={log.id}>
                     <td className="py-2.5 text-slate-500">{formatDateTime(log.created_at)}</td>
                     <td className="py-2.5">
-                      <Badge tone="info">{log.action}</Badge>
+                      <Badge tone={log.action === 'auth.registered' ? 'success' : 'info'}>{log.action}</Badge>
                     </td>
                     <td className="py-2.5 font-mono text-slate-700">
                       {log.resource_type}
@@ -106,27 +107,13 @@ export function AuditLogsPage() {
         )}
 
         {totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+          <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs">
             <span className="text-slate-500">
               Page {page} of {totalPages} ({total} events)
             </span>
             <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded-md border border-slate-200 px-3 py-1 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded-md border border-slate-200 px-3 py-1 disabled:opacity-40"
-              >
-                Next
-              </button>
+              <Button variant="secondary" size="sm" type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
+              <Button variant="secondary" size="sm" type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
             </div>
           </div>
         )}

@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
+import { humanize } from '../../utils/format';
 
 type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
-const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  info: 'bg-blue-50 text-blue-700 ring-blue-200',
-  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-  danger: 'bg-rose-50 text-rose-700 ring-rose-200',
+// Status is shown as neutral text with a small dot. Success, warning and danger get colour.
+const DOT_CLASSES: Record<BadgeTone, string> = {
+  neutral: 'bg-line-strong',
+  info: 'bg-ink-3',
+  success: 'bg-signal-ok',
+  warning: 'bg-signal-warn',
+  danger: 'bg-signal-bad',
 };
 
 export function statusTone(status: string): BadgeTone {
@@ -15,7 +17,7 @@ export function statusTone(status: string): BadgeTone {
   if (['approved', 'erp_synced', 'passed', 'synced', 'completed', 'ok', 'no_duplicate', 'low'].includes(s)) {
     return 'success';
   }
-  if (['failed', 'validation_failed', 'rejected', 'confirmed_duplicate', 'critical', 'high', 'error'].includes(s)) {
+  if (['failed', 'not_configured', 'validation_failed', 'rejected', 'confirmed_duplicate', 'critical', 'high', 'error'].includes(s)) {
     return 'danger';
   }
   if (
@@ -51,11 +53,12 @@ export function Badge({
   className?: string;
 }) {
   const resolved = tone ?? (typeof children === 'string' ? statusTone(children) : 'neutral');
+  const label =
+    typeof children === 'string' && /^[a-z0-9_ -]+$/.test(children) ? humanize(children) : children;
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONE_CLASSES[resolved]} ${className}`}
-    >
-      {children}
+    <span className={`inline-flex items-center gap-2 text-xs text-ink-2 ${className}`}>
+      <span className={`h-2 w-2 shrink-0 rounded-full ${DOT_CLASSES[resolved]}`} aria-hidden="true" />
+      {label}
     </span>
   );
 }
