@@ -9,7 +9,40 @@ Full-stack intelligent invoice ingestion, OCR/PDF extraction, multi-agent AI val
 
 ## Quick Start (Local Development)
 
-### 1. Start the Backend (`http://127.0.0.1:8000`)
+### Prerequisites
+
+- Windows with PowerShell
+- Python 3.12 or newer
+- Node.js 22 LTS
+- Optional: Tesseract (OCR for scanned invoices) and Redis (background workers)
+
+### Run with one command
+
+From the project root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+The script:
+- creates `backend/.venv` if it is missing, and recreates it if it is broken
+- installs Python and npm packages when needed
+- creates `backend/.env` from `.env.example` if it is missing
+- applies database migrations
+- starts the backend and frontend in the same window
+
+| Service | URL |
+| --- | --- |
+| Web app | `http://127.0.0.1:3000` |
+| Swagger UI | `http://127.0.0.1:8000/docs` |
+
+Press `Ctrl+C` to stop both. Ports 3000 and 8000 must be free before you start. Vite proxies `/api/*` and `/health` to the backend.
+
+### Manual start (alternative)
+
+These steps assume dependencies are installed and `backend/.env` exists.
+
+Backend:
 
 ```powershell
 cd backend
@@ -17,12 +50,7 @@ cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- Detailed backend guide: [`backend/README.md`](backend/README.md)
-
-### 2. Start the Frontend (`http://127.0.0.1:3000`)
-
-In a second terminal:
+Frontend, in a second terminal:
 
 ```powershell
 cd frontend
@@ -30,9 +58,9 @@ $env:ComSpec = "C:\Windows\System32\cmd.exe"
 node .\node_modules\vite\bin\vite.js --port 3000 --host 127.0.0.1
 ```
 
-Open `http://127.0.0.1:3000` in your browser. Vite proxies `/api/*` and `/health` directly to `http://127.0.0.1:8000`.
+See [`backend/README.md`](backend/README.md) for the detailed backend guide.
 
-### 3. Sample Invoices for Testing
+### Sample Invoices for Testing
 
 Generate or upload sample invoices from `backend/samples/`:
 - `backend/samples/sample_valid_invoice.pdf`
